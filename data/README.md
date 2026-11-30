@@ -63,7 +63,7 @@ order       array     study order, as ids: "r:亻", "k:日", "v:1234567"
 | --- | --- |
 | `w` | the word as written |
 | `r` | accepted readings, main one first |
-| `ar` | readings of other JMdict entries spelled the same way (日: か, にち) |
+| `ar` | readings of other common JMdict entries spelled the same way (日: か, にち), accepted as "another word written the same way" |
 | `g` | meanings, one list of glosses per sense |
 | `p` | part of speech labels |
 | `f` | furigana: `[text, reading, kind]` per segment, where kind is `o` (on'yomi), `k` (kun'yomi), `j` (special reading) or absent (kana) |
@@ -78,3 +78,8 @@ See the comment at the top of `tools/build_data.py`. In short:
 - **Parts:** each kanji's parts come from KanjiVG. A basic kanji is taught as its own radical first.
 - **Readings:** a reading counts as common if it appears in enough common or JLPT words.
 - **Words:** JLPT words whose kanji are all in the course, plus a few common words for kanji that would otherwise have fewer than three.
+
+## Where the course differs from the JLPT lists
+
+- **一月** is taught as いちがつ (January), the usual meaning when it's written that way. The N5 list has ひとつき (one month), which is normally written 一か月 or ひと月. ひとつき is still accepted as another word written 一月. See `PREFERRED_ENTRY` in `tools/build_data.py`.
+

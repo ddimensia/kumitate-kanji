@@ -104,4 +104,9 @@ assert.match(kagetsu, /Goes after a number: 二か月 にかげつ two months/, 
 assert.match(kagetsu, /三月 \(さんがつ\) is March/, 'か月 contrasted with 三月'); n++;
 assert.match(usageHtml(v('再')), /Goes before a word/, 'prefix usage'); n++;
 assert.equal(usageHtml(v('学校')), '', 'ordinary words have no usage line'); n++;
+// 一月 is いちがつ (January); ひとつき (one month, usually 一か月) is another word written 一月.
+const ichigatsu = byW('一月');
+ok(checkReading(ichigatsu, 'r', 'いちがつ'), 'correct', '一月 read いちがつ');
+assert.match(checkReading(ichigatsu, 'r', 'ひとつき').note || '', /another word written 一月/, 'ひとつき is another word written 一月'); n++;
+ok(checkMeaning(ichigatsu, 'January'), 'correct', '一月 means January');
 console.log(`answer_test: ${n} checks passed`);

@@ -36,6 +36,12 @@ sys.path.insert(0, os.path.dirname(__file__))
 from radical_names import RADICAL_NAMES, RADICAL_NOTES, IGNORE_PARTS, MERGE  # noqa: E402
 
 
+
+# Spellings where the course teaches a different dictionary entry than the JLPT list's:
+# spelling -> JMdict id. 一月 on the N5 list is ひとつき (one month), but written 一月 is almost
+# always いちがつ (January); ひとつき stays accepted as another word written the same way.
+PREFERRED_ENTRY = {'一月': '1162120'}
+
 def is_kanji(c):
     return '一' <= c <= '鿿' or '㐀' <= c <= '䶿' or c == '々'
 
@@ -263,6 +269,8 @@ def load_words(path, jlpt):
             continue
         # The written form: the JLPT list's spelling if it has one, else the first common one.
         word = next((k['text'] for k in kanji if any(jlpt.get((k['text'], r['text'])) for r in kana)), None)
+        # An entry the course prefers for a spelling takes that spelling (１月 -> 一月).
+        word = word or next((f for f, pid in PREFERRED_ENTRY.items() if pid == e['id'] and f in forms), None)
         word = word or next((k['text'] for k in kanji if k['common']), kanji[0]['text'])
         fits = [k for k in kana if '*' in k['appliesToKanji'] or word in k['appliesToKanji']]
         if not fits:
@@ -584,19 +592,37 @@ def main(argv):
         for w in extra[:3 - len(have)]:
             chosen[w['id']] = w
 
+    # Where the JLPT list picked an unusual reading of a spelling, teach the usual word instead:
+    # written 一月 is almost always いちがつ (January); "one month" (ひとつき) is usually 一か月.
+    by_id = {w['id']: w for w in words}
+    for form, pid in PREFERRED_ENTRY.items():
+        listed = [w for w in chosen.values() if w['w'] == form]
+        if listed and pid in by_id and by_id[pid]['w'] == form:
+            by_id[pid]['jlpt'] = max([by_id[pid]['jlpt'] or 0] + [w['jlpt'] or 0 for w in listed]) or None
+            chosen[pid] = by_id[pid]
+
     # One word per spelling (JMdict has 日 read ひ, にち and か as separate entries). The best
-    # one is kept; the others' readings are kept as "another word written the same way".
+    # one is kept; the others' readings, and those of any other common word written the same
+    # way, are kept as "another word written the same way".
     same_form = defaultdict(list)
     for w in chosen.values():
         same_form[w['w']].append(w)
+    all_forms = defaultdict(list)
+    for w in words:
+        all_forms[w['w']].append(w)
     for form, ws in same_form.items():
+        others = [r for w in all_forms[form] if w['id'] not in {x['id'] for x in ws} and w['common'] for r in w['r']]
         if len(ws) < 2:
+            alt = [r for r in others if r not in ws[0]['r']]
+            if alt:
+                ws[0]['alt'] = list(dict.fromkeys(alt))
             continue
         affix = lambda w: bool({'suf', 'ctr', 'pref', 'n-suf', 'n-pref'} & set(w['senses'][0][1])
                                 or 'abbr' in w['senses'][0][2])
-        ws.sort(key=lambda w: (affix(w), -(w['jlpt'] or 0), not w['common'], int(w['id'])))
+        ws.sort(key=lambda w: (w['id'] != PREFERRED_ENTRY.get(form), affix(w), -(w['jlpt'] or 0), not w['common'], int(w['id'])))
         keep = ws[0]
-        keep['alt'] = [r for w in ws[1:] for r in w['r'] if r not in keep['r']]
+        keep['alt'] = list(dict.fromkeys(r for w in ws[1:] for r in w['r'] if r not in keep['r']))
+        keep['alt'] += [r for r in dict.fromkeys(others) if r not in keep['r'] and r not in keep['alt']]
         for w in ws[1:]:
             del chosen[w['id']]
 
