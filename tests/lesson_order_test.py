@@ -52,6 +52,35 @@ with sync_playwright() as p:
     check(all(l >= 4 for l in r['after']['levels']), 'their N1 words stay out of lessons')
     check(r['n1Words'] > 0 and r['openN1'] == r['n1Words'], '"Anything unlocked" offers them')
 
+    # The daily limit: 5 then 2 with a limit of 7, then nothing until you ask for extra; a kanji's
+    # reading lesson counts as a lesson too.
+    lim = pg.evaluate("""async () => {
+      const st = await import('./js/state.js');
+      const { nextBatch } = await import('./js/views/lessons.js');
+      const { item } = await import('./js/data.js');
+      await st.saveSettings({ dailyMax: 7, adaptive: false, batchSize: 5, lessonsAhead: 'next' });
+      const used0 = st.allowance().used;
+      const sizes = [];
+      for (let i = 0; i < 3; i++) {
+        const b = nextBatch(false);
+        sizes.push(b.length);
+        if (b.length) await st.introduceItems(b);
+      }
+      const extra = nextBatch(true).length;
+      // A reading lesson: 時's meaning learned yesterday and reviewed, then its reading today.
+      const y = new Date(Date.now() - 30 * 3600e3);
+      await st.introduceItems([item('k:時')], y);
+      for (const c of st.itemCards(item('k:時'))) await st.recordAnswer(c.id, true, new Date(y.getTime() + 5 * 3600e3));
+      const before = st.allowance().used;
+      const reading = st.lessonQueue(5000).find((x) => x.id === 'k:時' && x.lessonReading);
+      await st.introduceItems([reading]);
+      return { used0, sizes, extra, counted: st.allowance().used - before };
+    }""")
+    print(lim)
+    check(lim['used0'] == 0 and lim['sizes'] == [5, 2, 0], 'a limit of 7 gives batches of 5 and 2, then none')
+    check(lim['extra'] == 5, 'an extra batch is still available on request')
+    check(lim['counted'] == 1, "a kanji's reading lesson counts toward the daily limit")
+
     pg.goto(BASE + '#settings')
     pg.wait_for_selector('select[name="lessonsAhead"]')
     check(pg.input_value('select[name="lessonsAhead"]') == 'next', 'Settings shows "Lessons from"')

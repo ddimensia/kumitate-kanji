@@ -171,11 +171,15 @@ export function dayStart(now = new Date()) {
   return d.getTime();
 }
 
+/**
+ * Lessons taken today: each item, or step of a kanji (its meaning, a reading), counts once.
+ * Cards a lesson creates share its time, so they're counted together.
+ */
 export function learnedToday(now = new Date()) {
   const start = dayStart(now);
-  let n = 0;
-  for (const c of cards.values()) if (c.type === 'm' && !c.marked && c.introducedAt >= start) n++;
-  return n;
+  const lessons = new Set();
+  for (const c of cards.values()) if (!c.marked && c.introducedAt >= start) lessons.add(`${c.item}@${c.introducedAt}`);
+  return lessons.size;
 }
 
 /** Share of reviews (first answers, not lessons) answered right in the last `days` days. */
@@ -257,6 +261,7 @@ export function radicalWithMeaning(it) {
 export function lessonQueue(n = Infinity) {
   const db = curriculum();
   const out = [];
+  if (n <= 0) return out;
   // With 'next', only your current level and the next one: N5 and N4 while N5 isn't finished.
   const floor = settings.lessonsAhead === 'all' ? 0 : currentLevel() - 1;
   for (const id of db.order) {

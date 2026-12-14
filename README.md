@@ -71,7 +71,7 @@ Only readings you'll actually need soon are asked for.
 2. **One kind of reading:** whichever its easiest word uses. The card shows and reads aloud only that kind, with its mnemonics and words.
 3. **The other kind,** if it has one, in the same way.
 
-Reading lessons sit at the kanji's spot in the queue, ahead of its words. Its words unlock once it has at least one reading. A kanji you already know as a radical with the same meaning (口 "mouth") starts with its meaning and first reading. Kanji imported from WaniKani or marked "Already know it?" get every card at once. Turn this off in Settings (**Step-by-step kanji lessons**).
+Reading lessons sit at the kanji's spot in the queue, ahead of its words. Each step counts as one lesson toward the daily limit. Its words unlock once it has at least one reading. A kanji you already know as a radical with the same meaning (口 "mouth") starts with its meaning and first reading. Kanji imported from WaniKani or marked "Already know it?" get every card at once. Turn this off in Settings (**Step-by-step kanji lessons**).
 
 **Hints.** Press Enter on a blank reading answer for a hint. Press it again to mark the card wrong.
 - **A kanji's on'yomi or kun'yomi:** words you've already learned that use it ("as in 学校, 大学"), so you can find the reading through a word you know The kanji's own one-character word (山 for 山) doesn't count, since it just repeats the question.
